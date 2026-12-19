@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10172b"><title>CareerPilot AI</title>
+<style>
+:root{--bg:#0b1020;--panel:#151e35;--line:#283653;--text:#eef3ff;--muted:#aab7d1;--blue:#5b8cff;--teal:#35d0bd}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1020,#111b34);color:var(--text);font:15px system-ui,Arial}
+header{padding:20px max(16px,calc((100% - 1080px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:22px;margin:0}main{max-width:1080px;margin:22px auto;padding:0 14px}.muted{color:var(--muted)}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}.tab,button{border:1px solid var(--line);background:#1a2743;color:var(--text);padding:10px 13px;border-radius:10px;cursor:pointer}
+.tab.active,button.primary{background:linear-gradient(90deg,#416fe0,#7656d9);border:0}
+.panel{background:rgba(21,30,53,.96);border:1px solid var(--line);border-radius:15px;padding:17px;margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
+input,textarea,select{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0d1529;color:var(--text)}
+textarea{min-height:85px}.hidden{display:none}.item{padding:11px;border:1px solid var(--line);border-radius:10px;margin-top:9px;overflow-wrap:anywhere}
+button{margin:8px 6px 0 0}.status{font-size:13px;color:var(--teal)}.danger{background:#4b2435}
+</style></head>
+<body>
+<header><div><h1>CareerPilot <span style="color:var(--teal)">AI</span></h1><small class="muted">Your career workspace</small></div><div id="account" class="muted">Not signed in</div></header>
+<main>
+<section id="auth" class="panel">
+<h2>Connect your account</h2><p class="muted">Create an account or sign in. Your records are stored under your own Firebase user ID.</p>
+<div class="grid"><div><label>Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div><div><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div></div>
+<button class="primary" id="signup">Create account</button><button id="login">Sign in</button><p id="authmsg" class="muted"></p>
+</section>
+<section id="app" class="hidden">
+<nav><button class="tab active" data-tab="home">Overview</button><button class="tab" data-tab="cv">CV Studio</button><button class="tab" data-tab="jobs">Job Dashboard</button><button class="tab" data-tab="hr">HR Contacts</button><button class="tab" data-tab="interviews">Interview Hub</button><button id="logout">Sign out</button></nav>
+<section id="home" class="panel"><h2>Welcome to CareerPilot AI</h2><p class="muted">Firebase account connected. Your saved records are associated with your signed-in account.</p><p class="status" id="cloudstatus">Checking connection…</p><p class="muted">This is a connected MVP, not an automatic job application service. Verify vacancies and recruiter contacts yourself.</p></section>
+<section id="cv" class="panel hidden"><h2>CV Studio</h2><div class="grid"><div><label>Full name</label><input id="cvname"></div><div><label>Professional headline</label><input id="headline" placeholder="Junior Data Analyst"></div><div><label>Email</label><input id="cvemail" type="email"></div><div><label>Phone</label><input id="phone"></div><div><label>City</label><input id="city" placeholder="Islamabad"></div><div><label>Education</label><input id="education"></div></div><label>Professional summary</label><textarea id="summary"></textarea><label>Experience</label><textarea id="experience"></textarea><label>Skills</label><textarea id="skills"></textarea><button class="primary" id="savecv">Save CV to cloud</button><button id="printcv">Print / Save as PDF</button><p id="cvmsg" class="muted"></p></section>
+<section id="jobs" class="panel hidden"><h2>Job Dashboard</h2><div class="grid"><div><label>Job title</label><input id="jobtitle"></div><div><label>Company</label><input id="company"></div><div><label>Location</label><input id="joblocation" value="Islamabad / Rawalpindi"></div><div><label>Salary (if advertised)</label><input id="salary"></div><div><label>Original vacancy URL</label><input id="joburl" type="url"></div><div><label>Status</label><select id="jobstatus"><option>Needs verification</option><option>Verified by me</option><option>Applied</option><option>Closed / expired</option></select></div></div><button class="primary" id="savejob">Save job to cloud</button><div id="jobslist"></div></section>
+<section id="hr" class="panel hidden"><h2>HR Contact Manager</h2><div class="grid"><div><label>Company</label><input id="hrcompany"></div><div><label>Public contact / team</label><input id="hrperson" placeholder="Recruitment team"></div><div><label>Official email</label><input id="hremail" type="email"></div><div><label>Source URL</label><input id="hrsource" type="url"></div></div><button class="primary" id="savehr">Save contact to cloud</button><div id="hrlist"></div><p class="muted">Only save recruitment contacts published by the organization. Verify the source.</p></section>
+<section id="interviews" class="panel hidden"><h2>Interview Hub</h2><div class="grid"><div><label>Company</label><input id="intcompany"></div><div><label>Role</label><input id="introle"></div><div><label>Date and time</label><input id="intdate" type="datetime-local"></div><div><label>Format / meeting link / location</label><input id="intformat"></div></div><label>Preparation notes</label><textarea id="intnotes"></textarea><button class="primary" id="saveinterview">Save interview to cloud</button><div id="interviewslist"></div><p class="muted">A saved entry is a personal reminder, not employer confirmation.</p></section>
+</section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// Firebase web configuration for the CareerPilot AI web app.
+const firebaseConfig = {
+  apiKey: "AIzaSyCPG5RfZSAGAXgYZZmRtm3KT1BbgfyfprQ",
+  authDomain: "careerpilot-ai-c7bf3.firebaseapp.com",
+  projectId: "careerpilot-ai-c7bf3",
+  storageBucket: "careerpilot-ai-c7bf3.firebasestorage.app",
+  messagingSenderId: "128443103338",
+  appId: "1:128443103338:web:f36f667a5c5a603ac87213",
+  measurementId: "G-4D6BQ6RKR2"
+};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+let currentUser=null;
+const $=id=>document.getElementById(id);
+function msg(id,text){$(id).textContent=text}
+$('signup').onclick=async()=>{try{msg('authmsg','Creating account…');await createUserWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);msg('authmsg','Account created.');}catch(e){msg('authmsg',e.message)}};
+$('login').onclick=async()=>{try{msg('authmsg','Signing in…');await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);msg('authmsg','Signed in.');}catch(e){msg('authmsg',e.message)}};
+$('logout').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{currentUser=user;$('auth').classList.toggle('hidden',!!user);$('app').classList.toggle('hidden',!user);$('account').textContent=user?user.email:'Not signed in';if(user){try{await setDoc(doc(db,'users',user.uid),{email:user.email,updatedAt:serverTimestamp()},{merge:true});msg('cloudstatus','Connected to Firebase. Your account profile is saved.');await loadCV();for(const k of ['jobs','hr','interviews'])await loadList(k)}catch(e){msg('cloudstatus','Firebase connection issue: '+e.message)}}});
+async function saveRecord(path,data){if(!currentUser)throw Error('Please sign in first.');return addDoc(collection(db,'users',currentUser.uid,path),{...data,createdAt:serverTimestamp()})}
+async function loadList(kind){let snap=await getDocs(collection(db,'users',currentUser.uid,kind));let el=$(kind+'list');el.innerHTML='';snap.forEach(s=>{let d=document.createElement('div');d.className='item';d.textContent=Object.entries(s.data()).filter(([k,v])=>k!=='createdAt'&&v).map(([k,v])=>k+': '+v).join(' · ');el.appendChild(d)})}
+const cvFields=['cvname','headline','cvemail','phone','city','education','summary','experience','skills'];
+async function loadCV(){let s=await getDoc(doc(db,'users',currentUser.uid,'private','cv'));if(s.exists())cvFields.forEach(k=>$(k).value=s.data()[k]||'')}
+$('savecv').onclick=async()=>{try{let d={};cvFields.forEach(k=>d[k]=$(k).value);await setDoc(doc(db,'users',currentUser.uid,'private','cv'),{...d,updatedAt:serverTimestamp()});msg('cvmsg','CV saved to your Firebase account.')}catch(e){msg('cvmsg',e.message)}};
+$('printcv').onclick=()=>window.print();
+async function saveForm(kind,fields){try{let d={};fields.forEach(k=>d[k]=$(k).value.trim());await saveRecord(kind,d);await loadList(kind);fields.forEach(k=>$(k).value='')}catch(e){alert(e.message)}}
+$('savejob').onclick=()=>saveForm('jobs',['jobtitle','company','joblocation','salary','joburl','jobstatus']);
+$('savehr').onclick=()=>saveForm('hr',['hrcompany','hrperson','hremail','hrsource']);
+$('saveinterview').onclick=()=>saveForm('interviews',['intcompany','introle','intdate','intformat','intnotes']);
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('#app>section').forEach(s=>s.classList.toggle('hidden',s.id!==b.dataset.tab))});
+</script></body></html>
